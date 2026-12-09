@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+{% load humanize %}
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
@@ -243,11 +244,11 @@
                     <td class="program-code"></td>
                     <td></td>
                     <td>{{ overall_results.total_dcont1}}</td>
-                    <td>{{ overall_results.total_no_discount }}</td>
+                    <td>{{ overall_results.total_no_discount|floatformat:0|intcomma }}</td>
                     <td>{{ overall_results.total_discount_dcont1 }}</td>
-                    <td>{{ overall_results.total_with_discount}}</td>
-                    <td>{{ overall_results.total_lost_profit }}</td>
-                    <td>{{ overall_results.total_profit_all }}</td>
+                    <td>{{ overall_results.total_with_discount|floatformat:0|intcomma }}</td>
+                    <td>{{ overall_results.total_lost_profit|floatformat:0|intcomma }}</td>
+                    <td>{{ overall_results.total_profit_all|floatformat:0|intcomma }}</td>
                 </tr>
                 </tr>
                 {% for item in main_obj %}
@@ -257,11 +258,11 @@
                     <td class="program-code">{{ item.fieldid }}</td>
                     <td>{{ item.course1 }}</td>
                     <td>{{ item.dcont1 }}</td>
-                    <td>{{ item.sum_no_discount }}</td>
+                    <td>{{ item.sum_no_discount|floatformat:0|intcomma }}</td>
                     <td>{{ item.discount__dcont1_total|default:0 }}</td>
-                    <td>{{ item.sum_with_discount}}</td>
-                    <td>{{ item.lost_profit }}</td>
-                    <td>{{ item.total_profit }}</td>
+                    <td>{{ item.sum_with_discount|floatformat:0|intcomma }}</td>
+                    <td>{{ item.lost_profit|floatformat:0|intcomma }}</td>
+                    <td>{{ item.total_profit|floatformat:0|intcomma }}</td>
                 </tr>
                 {% empty %}
                 <tr>

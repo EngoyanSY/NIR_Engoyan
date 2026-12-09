@@ -28,8 +28,9 @@ from vuz.models import (
 # Порог роста стоимости "в пределах инфляции", %
 INFLATION_LIMIT = 7.6
 
-# Регион-заглушка, который не учитываем в аналитике
+# Заглушки, которые не учитываем в аналитике
 EXCLUDED_REGION_ID = 9999
+EXCLUDED_DISTRICT_ID = 9999
 
 # Подстроки названий министерств, для которых цена ниже НЗ недопустима
 SENSITIVE_MINISTRY_PATTERNS = ("науки и высшего", "сельского хозяйства")
@@ -47,6 +48,11 @@ def _format_kpd(dpd, gz):
     return round(dpd / denominator * 100, 1) if denominator else None
 
 
+def _round_rubles(value):
+    """Денежное значение для вывода в целых рублях."""
+    return int(round(value)) if value is not None else None
+
+
 def _get_sensitive_ministry_ids():
     """id министерств, для которых ниже НЗ устанавливать нельзя."""
     names = Ministries.objects.values_list("id_ministry", "ministry")
@@ -59,9 +65,11 @@ def _get_sensitive_ministry_ids():
     }
 
 
-def _exclude_unspecified_region(queryset, relation="id_vuz"):
-    """Исключить вузы из региона-заглушки с id_region=9999."""
-    return queryset.exclude(**{f"{relation}__id_region_id": EXCLUDED_REGION_ID})
+def _exclude_unspecified_geo(queryset, relation="id_vuz"):
+    """Исключить вузы из региона и округа-заглушек с id=9999."""
+    return queryset.exclude(
+        **{f"{relation}__id_region_id": EXCLUDED_REGION_ID}
+    ).exclude(**{f"{relation}__id_district_id": EXCLUDED_DISTRICT_ID})
 
 
 def _avg_prices_by_key(year, key_fields):
@@ -71,7 +79,7 @@ def _avg_prices_by_key(year, key_fields):
     Возвращает dict[key] -> [7 средних цен курса или None].
     """
     groups = {}
-    rows = _exclude_unspecified_region(Main.objects.filter(year=year)).values(
+    rows = _exclude_unspecified_geo(Main.objects.filter(year=year)).values(
         *key_fields,
         "course1",
         "course2",
@@ -120,7 +128,7 @@ def get_income_report(year=2025):
 
     Возвращает dict с построчными данными по вузам и итогами.
     """
-    cache_key = f"income_report:v3:{year}:{Contingent.objects.count()}"
+    cache_key = f"income_report:v4:{year}:{Contingent.objects.count()}"
     cached_result = cache.get(cache_key)
     if cached_result is not None:
         return cached_result
@@ -138,7 +146,7 @@ def get_income_report(year=2025):
         "rows_skipped_no_nz": 0,
     }
 
-    contingent = _exclude_unspecified_region(
+    contingent = _exclude_unspecified_geo(
         Contingent.objects.filter(year=year), "vuz"
     ).select_related("vuz", "fieldid")
     for c in contingent:
@@ -267,7 +275,10 @@ def get_income_detail(vuz_id, year=2025):
 def get_vuz_price_growth(vuz_id, year_from=None, year_to=None):
     """Рост цен на очное обучение одного вуза по коду и профилю."""
     vuz = Vuz.objects.select_related("id_region", "id_ministry").get(pk=vuz_id)
-    if vuz.id_region_id == EXCLUDED_REGION_ID:
+    if (
+        vuz.id_region_id == EXCLUDED_REGION_ID
+        or vuz.id_district_id == EXCLUDED_DISTRICT_ID
+    ):
         return {
             "vuz": vuz,
             "available_years": [],
@@ -333,6 +344,8 @@ def get_vuz_price_growth(vuz_id, year_from=None, year_to=None):
             continue
 
         prev_price = year_prices.get(year_from)
+        current_price = _round_rubles(current_price)
+        prev_price = _round_rubles(prev_price)
         diff = current_price - prev_price if prev_price is not None else None
         growth_percent = (
             round(diff / prev_price * 100, 2)
@@ -380,7 +393,7 @@ def get_cost_analysis(year=2025, prev_year=2024):
 
     Единица анализа -- строка Main (направление с учётом профиля и формы).
     """
-    cache_key = f"cost_analysis:v3:{year}:{prev_year}:{Main.objects.count()}"
+    cache_key = f"cost_analysis:v4:{year}:{prev_year}:{Main.objects.count()}"
     cached_result = cache.get(cache_key)
     if cached_result is not None:
         return cached_result
@@ -393,7 +406,7 @@ def get_cost_analysis(year=2025, prev_year=2024):
     )
 
     stats = {}
-    current = _exclude_unspecified_region(
+    current = _exclude_unspecified_geo(
         Main.objects.filter(year=year, formname="очная", course1__isnull=False)
     ).select_related("id_vuz", "fieldid")
     for m in current:

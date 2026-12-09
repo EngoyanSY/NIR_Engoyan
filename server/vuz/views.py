@@ -10,6 +10,7 @@ from django.db.models import (
 from django.db.models.functions import Cast, Coalesce
 import json
 from .services import (
+    EXCLUDED_DISTRICT_ID,
     EXCLUDED_REGION_ID,
     get_cost_analysis,
     get_cost_analysis_by_ministry,
@@ -68,6 +69,7 @@ def vuz_info(request, vuz_id):
     price_growth_years = list(
         Main.objects.filter(id_vuz=vuz_id, formname="очная", course1__isnull=False)
         .exclude(id_vuz__id_region_id=EXCLUDED_REGION_ID)
+        .exclude(id_vuz__id_district_id=EXCLUDED_DISTRICT_ID)
         .values_list("year", flat=True)
         .distinct()
         .order_by("year")
@@ -400,15 +402,29 @@ def _sort_items(items, field, order, allowed_fields):
     """Стабильная сортировка списков со значениями, которые могут быть None."""
     if not field or field not in allowed_fields:
         return items
-    text_fields = {"vuz_name", "ministry"}
+    text_fields = {
+        "vuz_name",
+        "ministry",
+        "fieldid",
+        "fieldname",
+        "profile",
+        "category",
+    }
     if not order:
         order = "asc" if field in text_fields else "desc"
 
-    def sort_key(item):
-        value = item.get(field)
-        return (value is None, value)
+    not_null = [item for item in items if item.get(field) is not None]
+    nulls = [item for item in items if item.get(field) is None]
+    return (
+        sorted(not_null, key=lambda item: item[field], reverse=order == "desc") + nulls
+    )
 
-    return sorted(items, key=sort_key, reverse=order == "desc")
+
+def _put_new_price_rows_last(rows):
+    """Строки без прошлой цены ("новое") показываем в конце таблицы."""
+    other = [row for row in rows if row.get("category") != "новое"]
+    new = [row for row in rows if row.get("category") == "новое"]
+    return other + new
 
 
 def _cost_totals(rows):
@@ -552,12 +568,29 @@ def vuz_price_growth(request, vuz_id, year):
         year_to = None
 
     report = get_vuz_price_growth(vuz_id, year_from, year_to)
+    rows = _put_new_price_rows_last(
+        _sort_items(
+            report["rows"],
+            request.GET.get("sort"),
+            request.GET.get("order"),
+            {
+                "fieldid",
+                "fieldname",
+                "profile",
+                "prev_price",
+                "current_price",
+                "diff",
+                "growth_percent",
+                "category",
+            },
+        )
+    )
     context = {
         "vuz": report["vuz"],
         "available_years": report["available_years"],
         "year_from": report["year_from"],
         "year_to": report["year_to"],
-        "rows": report["rows"],
+        "rows": rows,
         "has_comparison": report["has_comparison"],
         "can_compare": len(report["available_years"]) >= 2,
     }
@@ -573,7 +606,7 @@ def analitic_price(request):
     year_to = request.GET.get("year_to")
 
     # 2. Данные для выпадающих списков
-    districts = Districts.objects.all().exclude(id_district=9999)
+    districts = Districts.objects.exclude(id_district=EXCLUDED_DISTRICT_ID)
     regions = Regions.objects.exclude(id_region=EXCLUDED_REGION_ID)
     fields = Training.objects.all()
 
@@ -643,6 +676,7 @@ def analitic_price(request):
     connections = {}
     valid_combinations = (
         Main.objects.exclude(id_vuz__id_region_id=EXCLUDED_REGION_ID)
+        .exclude(id_vuz__id_district_id=EXCLUDED_DISTRICT_ID)
         .values("fieldid", "id_vuz__id_district_id", "id_vuz__id_region_id")
         .distinct()
     )
