@@ -8,6 +8,9 @@ from .models import (
     Regions,
     Districts,
     Ministries,
+    BNZ,
+    NZ,
+    Contingent,
 )
 
 admin.site.register(
@@ -19,5 +22,8 @@ admin.site.register(
         Regions,
         Districts,
         Ministries,
+        BNZ,
+        NZ,
+        Contingent,
     ]
 )

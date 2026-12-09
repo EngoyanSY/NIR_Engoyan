@@ -48,7 +48,7 @@ class Regions(models.Model):
 
 
 class Vuz(models.Model):
-    id_listedu = models.IntegerField()
+    id_listedu = models.IntegerField(unique=True)
     id_parent = models.IntegerField()
     fullname = models.CharField(max_length=500)
     name = models.CharField(max_length=300)
@@ -66,7 +66,6 @@ class Vuz(models.Model):
 
     class Meta:
         db_table = "Vuz"
-        unique_together = (("id_listedu", "id_parent"),)
 
 
 class Main(models.Model):
@@ -133,3 +132,78 @@ class UGNP(models.Model):
     class Meta:
         db_table = "UGNP"
 
+
+
+class FormOfStudy(models.IntegerChoices):
+    FULL_TIME = 1, "очная"
+    EVENING_FULL_TIME = 2, "очно-заочная"
+    PART_TIME = 3, "заочная"
+
+
+# Соответствие кода формы из файлов мониторинга имени формы в таблице Main
+FORM_ID_TO_NAME = {
+    FormOfStudy.FULL_TIME: "очная",
+    FormOfStudy.EVENING_FULL_TIME: "очно-заочная",
+    FormOfStudy.PART_TIME: "заочная",
+}
+
+
+class BNZ(models.Model):
+    """Базовые нормативы затрат (лист БНЗ файла мониторинга)."""
+
+    year = models.IntegerField()
+    ugprog = models.CharField(max_length=8)
+    formid = models.SmallIntegerField(choices=FormOfStudy.choices)
+    progid = models.ForeignKey(Program, on_delete=models.CASCADE, db_column="progid")
+    costgroupid = models.IntegerField()
+    cost = models.IntegerField()
+
+    class Meta:
+        db_table = "BNZ"
+        unique_together = (("year", "ugprog", "formid"),)
+
+
+class NZ(models.Model):
+    """Региональные нормативы затрат (лист НЗ файла мониторинга)."""
+
+    year = models.IntegerField()
+    region = models.ForeignKey(Regions, on_delete=models.CASCADE, db_column="id_region")
+    progid = models.ForeignKey(Program, on_delete=models.CASCADE, db_column="progid")
+    formid = models.SmallIntegerField(choices=FormOfStudy.choices)
+    costgroupid = models.IntegerField()
+    nz = models.IntegerField()
+
+    class Meta:
+        db_table = "NZ"
+        unique_together = (
+            ("year", "region", "progid", "formid", "costgroupid"),
+        )
+
+
+class Contingent(models.Model):
+    """Фактический платный (dcont) и бюджетный (bcont) контингент по курсам."""
+
+    year = models.IntegerField(default=2025)
+    vuz = models.ForeignKey(Vuz, on_delete=models.CASCADE, db_column="id_vuz")
+    fieldid = models.ForeignKey(Training, on_delete=models.CASCADE, db_column="fieldid")
+    formid = models.SmallIntegerField(choices=FormOfStudy.choices)
+
+    dcont1 = models.IntegerField(null=True)
+    dcont2 = models.IntegerField(null=True)
+    dcont3 = models.IntegerField(null=True)
+    dcont4 = models.IntegerField(null=True)
+    dcont5 = models.IntegerField(null=True)
+    dcont6 = models.IntegerField(null=True)
+    dcont7 = models.IntegerField(null=True)
+
+    bcont1 = models.IntegerField(null=True)
+    bcont2 = models.IntegerField(null=True)
+    bcont3 = models.IntegerField(null=True)
+    bcont4 = models.IntegerField(null=True)
+    bcont5 = models.IntegerField(null=True)
+    bcont6 = models.IntegerField(null=True)
+    bcont7 = models.IntegerField(null=True)
+
+    class Meta:
+        db_table = "Contingent"
+        unique_together = (("year", "vuz", "fieldid", "formid"),)
