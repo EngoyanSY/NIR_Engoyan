@@ -460,8 +460,8 @@ def income_report(request, year):
     report = get_income_report(year)
     rows = _sort_items(
         report["by_vuz"],
-        request.GET.get("sort"),
-        request.GET.get("order"),
+        request.GET.get("sort") or "dpd",
+        request.GET.get("order") or "desc",
         {"vuz_name", "gz", "dpd", "kpd", "rows"},
     )
     context = {
