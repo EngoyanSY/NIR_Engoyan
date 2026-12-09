@@ -114,10 +114,12 @@
             max-width: 1000px;
         }
     </style>
+{% include "vuz/includes/table_header_styles.html" %}
 </head>
 <body>
     <div class="header">
-        Анализ стоимости образовательных программ ВУЗа
+        <div class="header-title">Анализ стоимости образовательных программ ВУЗа</div>
+        {% include "vuz/includes/table_name_search.html" with name_selector=".program-name" placeholder="Поиск по названию" %}
     </div>
 
     <!-- Кнопка меню -->
@@ -238,10 +240,7 @@
             <thead class="table-dark">
                 <tr>
                     <th>№</th>
-                    <th>
-                        <input type="text" id="nameSearch" class="form-control name" placeholder="Наименование">
-                        <div id="suggestions" class="dropdown-menu"></div>
-                    </th>
+                    <th>Наименование</th>
                     <th>Код</th>
                     <th>Уровень</th>
                     <th>Форма</th>
@@ -415,7 +414,11 @@
         document.getElementById('programFilter').value = '';
         document.getElementById('educationLevelFilter').value = '';
         document.getElementById('studyFormFilter').value = '';
-        document.getElementById('nameSearch').value = '';
+        const searchInput = document.querySelector('.header-search-input');
+        if (searchInput) {
+            searchInput.value = '';
+            searchInput.dispatchEvent(new Event('input'));
+        }
 
         // Пересчитываем таблицу без фильтров
         filterTable();
@@ -474,100 +477,8 @@
     });
 </script>
 
-<script>
-    document.addEventListener("DOMContentLoaded", function() {
-        const input = document.getElementById("nameSearch");
-        const suggestions = document.getElementById("suggestions");
-        
-        // Собираем данные о программах: код и название
-        const programs = new Set();
-        document.querySelectorAll("#programTableBody tr").forEach(row => {
-            const code = row.querySelector("td:nth-child(3)").textContent.trim(); // Код (3-й столбец)
-            const name = row.querySelector(".program-name").textContent.trim();   // Название (2-й столбец)
-            programs.add({ code, name });
-        });
-        
-        const programArray = Array.from(programs).sort((a, b) => a.code.localeCompare(b.code)); // Сортировка по коду
-
-        input.addEventListener("input", function() {
-            const value = this.value.toLowerCase();
-            suggestions.innerHTML = "";
-            
-            if (value) {
-                // Фильтруем программы по коду или названию
-                const filtered = programArray.filter(program => 
-                    program.code.toLowerCase().includes(value) || 
-                    program.name.toLowerCase().includes(value)
-                );
-                
-                filtered.forEach(program => {
-                    const item = document.createElement("div");
-                    item.classList.add("dropdown-item");
-                    item.textContent = `${program.code} ${program.name}`; // Формат: "Код Название"
-                    item.addEventListener("click", function() {
-                        input.value = program.name; // При выборе заполняем поле только названием
-                        suggestions.innerHTML = "";
-                        filterTable(program.code, program.name); // Фильтруем таблицу по точному совпадению
-                    });
-                    suggestions.appendChild(item);
-                });
-                
-                suggestions.style.display = filtered.length ? "block" : "none";
-            } else {
-                suggestions.style.display = "none";
-            }
-        });
-
-        // Обработчик нажатия Enter
-        input.addEventListener("keydown", function(event) {
-            if (event.key === "Enter") {
-                event.preventDefault(); // Предотвращаем стандартное поведение
-                const value = this.value.trim().toLowerCase();
-                
-                if (!value) { // Если поле пустое
-                    resetNameFilter(); // Сбрасываем фильтр
-                } else { // Если есть текст
-                    filterTableByInput(value); // Фильтруем по введенной строке
-                }
-                suggestions.style.display = "none"; // Скрываем выпадающее меню
-            }
-        });
-
-        // Закрытие выпадающего списка при клике вне его
-        document.addEventListener("click", function(event) {
-            if (!input.contains(event.target) && !suggestions.contains(event.target)) {
-                suggestions.style.display = "none";
-            }
-        });
-
-        // Функция фильтрации таблицы по точному совпадению кода и названия
-        function filterTable(code, name) {
-            document.querySelectorAll("#programTableBody tr").forEach(row => {
-                const rowCode = row.querySelector("td:nth-child(3)").textContent.trim();
-                const rowName = row.querySelector(".program-name").textContent.trim();
-                row.style.display = (rowCode === code && rowName === name) ? "" : "none";
-            });
-        }
-
-        // Функция фильтрации таблицы по введенной строке (частичные совпадения)
-        function filterTableByInput(value) {
-            document.querySelectorAll("#programTableBody tr").forEach(row => {
-                const rowCode = row.querySelector("td:nth-child(3)").textContent.trim().toLowerCase();
-                const rowName = row.querySelector(".program-name").textContent.trim().toLowerCase();
-                row.style.display = (rowCode.includes(value) || rowName.includes(value)) ? "" : "none";
-            });
-        }
-
-        // Функция сброса фильтра по названию
-        function resetNameFilter() {
-            document.querySelectorAll("#programTableBody tr").forEach(row => {
-                row.style.display = ""; // Показываем все строки
-            });
-            input.value = ""; // Очищаем поле ввода
-        }
-    });
-</script>
 <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.6/dist/umd/popper.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.min.js"></script>
 {% include "vuz/includes/loading_screen.html" %}
+{% include "vuz/includes/sticky_table_headers.html" %}
 </html>

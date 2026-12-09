@@ -120,10 +120,12 @@
             max-width: 1000px;
         }
     </style>
+{% include "vuz/includes/table_header_styles.html" %}
 </head>
 <body>
     <div class="header">
-        Стоимость платных образовательных услуг в ВУЗах России
+        <div class="header-title">Стоимость платных образовательных услуг в ВУЗах России</div>
+        {% include "vuz/includes/table_name_search.html" %}
     </div>
     
     <!-- Кнопка меню -->
@@ -233,10 +235,7 @@
                         <th>№</th>
                         <th class="hidden-column">id_listedu</th>
                         <th class="hidden-column">id_parent</th>
-                        <th>
-                            <input type="text" id="nameSearch" class="form-control name" autocomplete="off" placeholder="Наименование">
-                            <div id="suggestions" class="dropdown-menu"></div>
-                        </th>
+                        <th>Наименование</th>
                         <th>Округ</th>
                         <th>Регион</th>
                         <th>Министерство</th>
@@ -245,7 +244,7 @@
                 </thead>
                 <tbody class="table-hover" id="vuzTableBody">
                     {% for item in vuz %}
-                    <tr data-id = "{{ item.id }}">
+                    <tr data-id="{{ item.id }}" data-href="{% url 'vuz_info_view' item.id %}">
                         <td>{{ item.id }}</td>
                         <td class="hidden-column">{{ item.id_listedu }}</td>
                         <td class="hidden-column">{{ item.id_parent }}</td>
@@ -374,7 +373,11 @@ function resetFilters() {
     document.getElementById('districtFilter').value = '';
     document.getElementById('regionFilter').value = '';
     document.getElementById('ministryFilter').value = '';
-    document.getElementById('nameSearch').value = '';
+    const searchInput = document.querySelector('.header-search-input');
+    if (searchInput) {
+        searchInput.value = '';
+        searchInput.dispatchEvent(new Event('input'));
+    }
 
     // Пересчитываем таблицу без фильтров
     filterVuzTable();
@@ -390,9 +393,8 @@ document.addEventListener('DOMContentLoaded', function() {
     const rows = document.querySelectorAll('#vuzTable tbody tr');
 
     rows.forEach(row => {
-        row.addEventListener('dblclick', function() {
-            const vuzId = this.getAttribute('data-id'); // Получаем значение из атрибута data-id
-            window.location.href = `${vuzId}/`; // Перенаправляем на новую ссылку
+        row.addEventListener('click', function() {
+            window.location.href = this.getAttribute('data-href');
         });
     });
 });
@@ -444,91 +446,8 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 
-<script>
-    // Контекстный поиск
-    document.addEventListener("DOMContentLoaded", function() {
-        const input = document.getElementById("nameSearch");
-        const suggestions = document.getElementById("suggestions");
-        
-        // Собираем данные о названиях вузов
-        const names = new Set([...document.querySelectorAll(".vuz-name")].map(el => el.textContent.trim()));
-        const nameArray = Array.from(names).sort(); // Сортировка по алфавиту
-
-        input.addEventListener("input", function() {
-            const value = this.value.toLowerCase();
-            suggestions.innerHTML = "";
-            
-            if (value) {
-                // Фильтруем названия по частичному совпадению
-                const filtered = nameArray.filter(name => name.toLowerCase().includes(value));
-                filtered.sort();
-                
-                filtered.forEach(name => {
-                    const item = document.createElement("div");
-                    item.classList.add("dropdown-item");
-                    item.textContent = name; // Только название
-                    item.addEventListener("click", function() {
-                        input.value = name; // Заполняем поле выбранным названием
-                        suggestions.innerHTML = "";
-                        filterTable(name); // Фильтруем по точному совпадению
-                    });
-                    suggestions.appendChild(item);
-                });
-                
-                suggestions.style.display = filtered.length ? "block" : "none";
-            } else {
-                suggestions.style.display = "none";
-            }
-        });
-
-        // Обработчик нажатия Enter
-        input.addEventListener("keydown", function(event) {
-            if (event.key === "Enter") {
-                event.preventDefault(); // Предотвращаем стандартное поведение
-                const value = this.value.trim().toLowerCase();
-                
-                if (!value) { // Если поле пустое
-                    resetNameFilter(); // Сбрасываем фильтр
-                } else { // Если есть текст
-                    filterTableByInput(value); // Фильтруем по введенной строке
-                }
-                suggestions.style.display = "none"; // Скрываем выпадающее меню
-            }
-        });
-
-        // Закрытие выпадающего списка при клике вне его
-        document.addEventListener("click", function(event) {
-            if (!input.contains(event.target) && !suggestions.contains(event.target)) {
-                suggestions.style.display = "none";
-            }
-        });
-
-        // Функция фильтрации таблицы по точному совпадению названия
-        function filterTable(name) {
-            document.querySelectorAll("#vuzTableBody tr").forEach(row => {
-                const rowName = row.querySelector(".vuz-name").textContent.trim();
-                row.style.display = rowName === name ? "" : "none";
-            });
-        }
-
-        // Функция фильтрации таблицы по введенной строке (частичные совпадения)
-        function filterTableByInput(value) {
-            document.querySelectorAll("#vuzTableBody tr").forEach(row => {
-                const rowName = row.querySelector(".vuz-name").textContent.trim().toLowerCase();
-                row.style.display = rowName.includes(value) ? "" : "none";
-            });
-        }
-
-        // Функция сброса фильтра по названию
-        function resetNameFilter() {
-            document.querySelectorAll("#vuzTableBody tr").forEach(row => {
-                row.style.display = ""; // Показываем все строки
-            });
-            input.value = ""; // Очищаем поле ввода
-        }
-    });
-</script>
 <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.6/dist/umd/popper.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.min.js"></script>
 {% include "vuz/includes/loading_screen.html" %}
+{% include "vuz/includes/sticky_table_headers.html" %}
 </html>
