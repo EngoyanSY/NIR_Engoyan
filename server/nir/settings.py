@@ -10,10 +10,10 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/4.2/ref/settings/
 """
 
-from pathlib import Path
 import os
-from decouple import config
 from pathlib import Path
+
+from decouple import config
 import dj_database_url
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -24,25 +24,25 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = config('SECRET_KEY')
+SECRET_KEY = config("SECRET_KEY")
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = config('DEBUG', default=False, cast=bool)
+DEBUG = config("DEBUG", default=False, cast=bool)
 
 ALLOWED_HOSTS = [
-    'localhost',
-    '127.0.0.1',
-    '192.168.1.100',
-    '109.252.215.195',
-    '2a00:1370:81aa:7368:844d:c3c8:65c6:64d4',
-    '0.0.0.0',
-    'web',
-    '*',
+    "localhost",
+    "127.0.0.1",
+    "192.168.1.100",
+    "109.252.215.195",
+    "2a00:1370:81aa:7368:844d:c3c8:65c6:64d4",
+    "0.0.0.0",
+    "web",
+    "*",
 ]
 
 CSRF_TRUSTED_ORIGINS = [
-    'https://a9fb5fe8c55f0d8f562a8cca49eb6ede.serveo.net',
-    'http://a9fb5fe8c55f0d8f562a8cca49eb6ede.serveo.net',
+    "https://a9fb5fe8c55f0d8f562a8cca49eb6ede.serveo.net",
+    "http://a9fb5fe8c55f0d8f562a8cca49eb6ede.serveo.net",
 ]
 
 CORS_ALLOW_ALL_ORIGINS = True
@@ -63,6 +63,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django.contrib.humanize",
 ]
 
 MIDDLEWARE = [
@@ -99,9 +100,9 @@ WSGI_APPLICATION = "nir.wsgi.application"
 # Database
 # https://docs.djangoproject.com/en/4.2/ref/settings/#databases
 
-if os.environ.get('DATABASE_URL'):
+if os.environ.get("DATABASE_URL"):
     DATABASES = {
-        'default': dj_database_url.config(
+        "default": dj_database_url.config(
             conn_max_age=600,
             conn_health_checks=True,  # Рекомендуется для Django 4.2+
         )
@@ -110,15 +111,15 @@ else:
     # Если DATABASE_URL нет, значит мы запускаем проект локально на ПК
     # Здесь остается ваша старая конфигурация:
     DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.postgresql',
-            'NAME': config('DB_NAME'),
-            'USER': config('DB_USER'),
-            'PASSWORD': config('DB_PASSWORD'),
-            'HOST': config('DB_HOST', default='localhost'),
-            'PORT': config('DB_PORT', default='5432'),
-            'OPTIONS': {
-                'client_encoding': 'UTF8',
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": config("DB_NAME"),
+            "USER": config("DB_USER"),
+            "PASSWORD": config("DB_PASSWORD"),
+            "HOST": config("DB_HOST", default="localhost"),
+            "PORT": config("DB_PORT", default="5432"),
+            "OPTIONS": {
+                "client_encoding": "UTF8",
             },
         }
     }
@@ -135,10 +136,11 @@ else:
 
 AUTH_PASSWORD_VALIDATORS = [
     {
-        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
+        "NAME": "django.contrib.auth.password_validation."
+        "UserAttributeSimilarityValidator",
     },
     {
-        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+        "NAME": ("django.contrib.auth.password_validation.MinimumLengthValidator"),
     },
     {
         "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
@@ -165,7 +167,7 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/4.2/howto/static-files/
 
 STATIC_URL = "static/"
-STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
+STATIC_ROOT = os.path.join(BASE_DIR, "staticfiles")
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/4.2/ref/settings/#default-auto-field

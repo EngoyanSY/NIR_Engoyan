@@ -130,6 +130,12 @@
                         <button type="button" class="btn btn-primary" onclick="window.location.href='/vuz/analitic/price/'">
                             Аналитика по росту цен
                         </button>
+                        <button type="button" class="btn btn-primary" onclick="window.location.href='/vuz/2025/analitic/income/'">
+                            Доход от платной деятельности
+                        </button>
+                        <button type="button" class="btn btn-primary" onclick="window.location.href='/vuz/2025/analitic/cost/'">
+                            Анализ по стоимости обучения
+                        </button>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -197,6 +203,14 @@
                         data-vuz-id="{{ vuz.id }}">
                     Анализ прибыльности
                 </button>
+                {% if price_growth_years|length >= 2 %}
+                <button class="btn btn-primary btn-lg" 
+                        id="priceGrowthButton"
+                        data-vuz-id="{{ vuz.id }}"
+                        data-year="{{ price_growth_latest }}">
+                    Рост цен по направлениям
+                </button>
+                {% endif %}
                 </div>
 
             </div>
@@ -215,6 +229,15 @@
         const vuzId = this.getAttribute('data-vuz-id');
         window.location.href = `/vuz/2025/${vuzId}/profit/`;
     });
+
+    const priceGrowthButton = document.getElementById('priceGrowthButton');
+    if (priceGrowthButton) {
+        priceGrowthButton.addEventListener('click', function() {
+            const vuzId = this.getAttribute('data-vuz-id');
+            const year = this.getAttribute('data-year');
+            window.location.href = `/vuz/${year}/${vuzId}/price-growth/`;
+        });
+    }
 </script>
 
 <script>
