@@ -43,6 +43,7 @@
         }
 
     </style>
+{% include "vuz/includes/table_state.html" %}
 {% include "vuz/includes/table_header_styles.html" %}
 </head>
 <body>
@@ -50,10 +51,9 @@
         Анализ стоимости платных образовательных услуг по округам
     </div>
 
-    <!-- Кнопка меню -->
-    <div style="position: fixed; top: 10px; right: 10px; z-index: 9999; display: flex; gap: 10px;">
-    
-        <!-- Кнопка Год -->
+    {% include "vuz/includes/side_menu.html" %}
+
+    <div style="position: fixed; top: 10px; right: 10px; z-index: 1000; display: flex; gap: 10px;">
         <div class="btn-group">
             <button type="button" class="btn btn-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
                 Год: <span id="currentYear">2025</span>
@@ -63,54 +63,6 @@
                 <li><a class="dropdown-item year-select" href="#" data-year="2024">2024</a></li>
                 <li><a class="dropdown-item year-select" href="#" data-year="2025">2025</a></li>
             </ul>
-        </div>
-    
-        <!-- Кнопка меню -->
-        <div class="btn-group dropstart">
-            <button type="button" class="btn btn-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-                Меню
-            </button>
-            <ul class="dropdown-menu" style="overflow-y: hidden;">
-                <!-- <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#filterModal">Фильтр</a></li> -->
-                <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#analyticsModal">Аналитика</a></li>
-                <li><a class="dropdown-item" href="#" onclick="window.location.href='/vuz/'">Главная</a></li>
-            </ul>
-        </div>
-    </div>
-
-    
-
-    <!-- Модальное окно для Аналитики -->
-    <div class="modal fade" id="analyticsModal" tabindex="-1" aria-labelledby="analyticsModalLabel" aria-hidden="true">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="analyticsModalLabel">Аналитика</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="d-grid gap-2">
-                        <button type="button" class="btn btn-primary" onclick="window.location.href='/vuz/2025/analitic/district/'">
-                            Аналитика по округам
-                        </button>
-                        <button type="button" class="btn btn-primary" onclick="window.location.href='/vuz/2025/analitic/prog/'">
-                            Аналитика по программе обучения
-                        </button>
-                        <button type="button" class="btn btn-primary" onclick="window.location.href='/vuz/analitic/price/'">
-                            Аналитика по росту цен
-                        </button>
-                        <button type="button" class="btn btn-primary" onclick="window.location.href='/vuz/2025/analitic/income/'">
-                            Доход от платной деятельности
-                        </button>
-                        <button type="button" class="btn btn-primary" onclick="window.location.href='/vuz/2025/analitic/cost/'">
-                            Анализ по стоимости обучения
-                        </button>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
-                </div>
-            </div>
         </div>
     </div>
 
@@ -134,6 +86,7 @@
                 <button type="submit" class="btn btn-primary">Показать</button>
             </div>
         </form>
+        {% if main_obj and main_obj|length > 0 %}
         <div class="table table-container table-hover">
             <table id='progStatTable' class="table table-bordered">
                 <thead class="table-dark">
@@ -173,10 +126,6 @@
                         <td>{{ item.zaoch_min }}</td>
                         <td>{{ item.zaoch_max }}</td>
                     </tr>
-                    {% empty %}
-                    <tr>
-                        <td colspan="11" class="text-center">Данные отсутствуют</td>
-                    </tr>
                     {% endfor %}
 
                     <tr class="table-info">
@@ -195,6 +144,9 @@
                 </tbody>
             </table>
         </div>
+        {% else %}
+            {% include "vuz/includes/table_empty_state.html" with title="Нет данных по округам" description="Для выбранного направления и года записи не найдены. Попробуйте другой фильтр или год." %}
+        {% endif %}
 
         <div class="mb-3">
             <label for="chartTypeSelect">Выберите форму обучения:</label>

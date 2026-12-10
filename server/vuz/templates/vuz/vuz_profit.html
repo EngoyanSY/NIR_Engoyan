@@ -84,6 +84,7 @@
             gap: 10px;
         }
     </style>
+{% include "vuz/includes/table_state.html" %}
 {% include "vuz/includes/table_header_styles.html" %}
 </head>
 <body>
@@ -91,12 +92,11 @@
         Анализ прибыльности ВУЗа
     </div>
 
-    <!-- Кнопка меню -->
-    <div style="position: fixed; top: 10px; right: 10px; z-index: 1000; display: flex; gap: 10px;">
-    
-        <!-- Кнопка Год -->
+    {% include "vuz/includes/side_menu.html" %}
+
+    <div class="page-actions-fixed">
         <div class="btn-group">
-            <button type="button" class="btn btn-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+            <button type="button" class="btn page-year-button dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
                 Год: <span id="currentYear">2025</span>
             </button>
             <ul class="dropdown-menu">
@@ -105,18 +105,9 @@
                 <li><a class="dropdown-item year-select" href="#" data-year="2025">2025</a></li>
             </ul>
         </div>
-    
-        <!-- Кнопка меню -->
-        <div class="btn-group dropstart">
-            <button type="button" class="btn btn-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-                Меню
-            </button>
-            <ul class="dropdown-menu" style="overflow-y: hidden;">
-                <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#filterModal">Фильтр</a></li>
-                <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#analyticsModal">Аналитика</a></li>
-                <li><a class="dropdown-item" href="#" onclick="window.location.href='/vuz/'">Главная</a></li>
-            </ul>
-        </div>
+        <button type="button" class="page-filter-button" data-bs-toggle="modal" data-bs-target="#filterModal">
+            Фильтр
+        </button>
     </div>
 
     <!-- Модальное окно с фильтрами -->
@@ -168,49 +159,15 @@
             </div>
         </div>
     </div>
-    <!-- Модальное окно для Аналитики -->
-    <div class="modal fade" id="analyticsModal" tabindex="-1" aria-labelledby="analyticsModalLabel" aria-hidden="true">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="analyticsModalLabel">Аналитика</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="d-grid gap-2">
-                        <button type="button" class="btn btn-primary" onclick="window.location.href='/vuz/2025/analitic/district/'">
-                            Аналитика по округам
-                        </button>
-                        <button type="button" class="btn btn-primary" onclick="window.location.href='/vuz/2025/analitic/prog/'">
-                            Аналитика по программе обучения
-                        </button>
-                        <button type="button" class="btn btn-primary" onclick="window.location.href='/vuz/analitic/price/'">
-                            Аналитика по росту цен
-                        </button>
-                        <button type="button" class="btn btn-primary" onclick="window.location.href='/vuz/2025/analitic/income/'">
-                            Доход от платной деятельности
-                        </button>
-                        <button type="button" class="btn btn-primary" onclick="window.location.href='/vuz/2025/analitic/cost/'">
-                            Анализ по стоимости обучения
-                        </button>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-
     <div class="container-fluid" style="box-shadow: 15px 15px 50px grey">
         {% if main_obj and main_obj|length > 0 %}
             <h2 style="margin: 5px 10px; width: 80%; font-size: 1.4em;">{{ main_obj.0.id_vuz__name }}</h2>
         {% else %}
             <h2 style="margin: 5px 10px; width: 80%; font-size: 1.4em;">Нет данных</h2>
         {% endif %}
+        {% if main_obj and main_obj|length > 0 %}
         <div class="table table-container table-hover">
-        <table class="table table-bordered">
+        <table class="table table-bordered profit-table">
             <thead class="table-dark">
                 <tr>
                     <!-- <th rowspan="2" data-sort="id" style="cursor: pointer;">№</th> -->
@@ -232,7 +189,7 @@
                 </tr>
             </thead>
             <tbody id="programTableBody">
-                <tr class="table-info">
+                <tr class="table-info" data-pagination-skip="1">
                     <td class="program-name">Итого</td>
                     <td class="program-code"></td>
                     <td></td>
@@ -257,14 +214,13 @@
                     <td>{{ item.lost_profit|floatformat:0|intcomma }}</td>
                     <td>{{ item.total_profit|floatformat:0|intcomma }}</td>
                 </tr>
-                {% empty %}
-                <tr>
-                    <td colspan="13" class="text-center">Данные отсутствуют</td>
-                </tr>
                 {% endfor %}
             </tbody>
         </table>
         </div>
+        {% else %}
+            {% include "vuz/includes/table_empty_state.html" with title="Нет данных по прибыльности" description="Для выбранного вуза и года записи не найдены." %}
+        {% endif %}
     </div>
 </body>
 
@@ -311,39 +267,24 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    const headers = document.querySelectorAll('th[data-sort]');
-    
-    headers.forEach(header => {
+    document.querySelectorAll('th[data-sort]').forEach(header => {
         header.addEventListener('click', function() {
             const sortField = this.getAttribute('data-sort');
-            let currentUrl = new URL(window.location.href);
-            
-            // Переключаем порядок сортировки
-            if (currentUrl.searchParams.get('sort') === sortField) {
-                const currentOrder = currentUrl.searchParams.get('order');
-                currentUrl.searchParams.set('order', currentOrder === 'desc' ? 'asc' : 'desc');
+            let order;
+            if (window.VuzTableState.get('sort') === sortField) {
+                order = window.VuzTableState.get('order') === 'desc' ? 'asc' : 'desc';
             } else {
-                currentUrl.searchParams.set('sort', sortField);
-                currentUrl.searchParams.set('order', 'desc'); // по умолчанию убывание для сумм
+                order = ['fieldname', 'fieldid'].includes(sortField) ? 'asc' : 'desc';
             }
-            
-            window.location.href = currentUrl.toString();
+            window.VuzTableState.updateSort(sortField, order);
+            window.location.reload();
         });
     });
 
-    // Визуальное отображение текущей сортировки
-    const urlParams = new URLSearchParams(window.location.search);
-    const currentSort = urlParams.get('sort');
-    const currentOrder = urlParams.get('order') || 'desc';
-
-    if (currentSort) {
-        document.querySelectorAll('th[data-sort]').forEach(th => {
-            if (th.getAttribute('data-sort') === currentSort) {
-                th.style.fontWeight = 'bold';
-                th.innerHTML += currentOrder === 'desc' ? ' ↓' : ' ↑';
-            }
-        });
-    }
+    window.VuzTableState.preserveFormFields(
+        document.querySelector('#filterModal form'),
+        ['q', 'sort', 'order', 'page_size']
+    );
 });
 </script>
 
@@ -363,6 +304,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
 <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.6/dist/umd/popper.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.min.js"></script>
+{% include "vuz/includes/table_pagination.html" with table_selector=".profit-table" body_selector="#programTableBody" %}
 {% include "vuz/includes/loading_screen.html" %}
 {% include "vuz/includes/sticky_table_headers.html" %}
 </html>
