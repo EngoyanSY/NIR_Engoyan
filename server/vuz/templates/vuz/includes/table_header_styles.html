@@ -1,0 +1,52 @@
+{% comment %}
+Единый стиль шапки таблиц. Подключается после локальных стилей страницы.
+{% endcomment %}
+<style>
+    .table {
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+
+    .table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        background-color: #212529 !important;
+        color: #fff;
+        border: 0;
+        border-bottom: 1px solid #454d55;
+        border-right: 1px solid #454d55;
+        vertical-align: middle;
+        text-align: center;
+        padding: 10px 8px;
+        font-size: 0.92em;
+        font-weight: 600;
+        line-height: 1.3;
+    }
+
+    .table thead th:first-child {
+        border-left: 0;
+    }
+
+    .table thead tr:nth-child(2) th {
+        top: var(--first-header-row-height, 1.9em);
+        padding: 8px 6px;
+        font-size: 0.88em;
+    }
+
+    .table thead th[data-sort] {
+        cursor: pointer;
+    }
+
+    .table tbody td {
+        border-bottom: 1px solid #dee2e6;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .dropdown-menu,
+    .dropdown-item {
+        text-align: left;
+    }
+</style>

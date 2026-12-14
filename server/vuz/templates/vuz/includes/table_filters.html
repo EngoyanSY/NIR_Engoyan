@@ -1,0 +1,248 @@
+<script>
+window.VuzTableFilters = (function() {
+    'use strict';
+
+    let config = null;
+    let rows = [];
+
+    function isDataRow(row) {
+        return row && !row.dataset.emptyRow && row.cells && row.cells.length > 0;
+    }
+
+    function cellValue(row, field) {
+        if (field.valueAttr && row.dataset[field.valueAttr] !== undefined) {
+            return (row.dataset[field.valueAttr] || '').trim();
+        }
+        if (field.selector) {
+            const cell = row.querySelector(field.selector);
+            return cell ? cell.textContent.trim() : '';
+        }
+        if (Number.isInteger(field.cell) && row.cells[field.cell]) {
+            return row.cells[field.cell].textContent.trim();
+        }
+        return '';
+    }
+
+    function equals(left, right) {
+        return (left || '').trim().toLowerCase() === (right || '').trim().toLowerCase();
+    }
+
+    function matches(row, draft, exceptField) {
+        if ((row.dataset.filterSearch || '0') === '1') {
+            return false;
+        }
+
+        return config.fields.every(function(field) {
+            if (field.id === exceptField) {
+                return true;
+            }
+            const value = draft[field.id];
+            return !value || equals(cellValue(row, field), value);
+        });
+    }
+
+    function collectOptions(field, draft) {
+        const values = new Set();
+
+        if (field.options) {
+            field.options.forEach(function(value) {
+                if (!draft[field.id] || equals(value, draft[field.id]) || matchesSome(value, field, draft)) {
+                    values.add(value);
+                }
+            });
+            return values;
+        }
+
+        rows.forEach(function(row) {
+            if (matches(row, draft, field.id)) {
+                const value = cellValue(row, field);
+                if (value) {
+                    values.add(value);
+                }
+            }
+        });
+
+        if (draft[field.id]) {
+            values.add(draft[field.id]);
+        }
+
+        return values;
+    }
+
+    function matchesSome(value, field, draft) {
+        return rows.some(function(row) {
+            if (!matches(row, draft, field.id)) {
+                return false;
+            }
+            if (field.options) {
+                return equals(cellValue(row, field), value);
+            }
+            return true;
+        });
+    }
+
+    function refreshOptions(changedFieldId) {
+        config.fields.forEach(function(field) {
+            const select = document.getElementById(field.id);
+            if (!select) {
+                return;
+            }
+
+            const selected = config.draft[field.id] || select.value || '';
+            const placeholder = select.options.length ? select.options[0].cloneNode(true) : null;
+            const available = collectOptions(field, config.draft);
+            const values = Array.from(available).sort(function(a, b) {
+                return a.localeCompare(b, 'ru');
+            });
+
+            select.innerHTML = '';
+            if (placeholder) {
+                placeholder.selected = !selected;
+                select.appendChild(placeholder);
+            }
+
+            values.forEach(function(value) {
+                const option = document.createElement('option');
+                option.value = value;
+                option.textContent = value;
+                option.selected = equals(value, selected);
+                select.appendChild(option);
+            });
+
+            if (!selected) {
+                select.value = placeholder ? placeholder.value : '';
+            } else if (!values.some(function(value) {
+                return equals(value, selected);
+            })) {
+                config.draft[field.id] = '';
+                select.value = placeholder ? placeholder.value : '';
+            }
+        });
+
+        if (changedFieldId) {
+            const changed = config.fields.find(function(field) {
+                return field.id === changedFieldId;
+            });
+            const changedSelect = changed ? document.getElementById(changed.id) : null;
+            if (changed && changedSelect) {
+                config.draft[changed.id] = changedSelect.value;
+            }
+        }
+    }
+
+    function applyFilters() {
+        let found = 0;
+        rows.forEach(function(row) {
+            const matchesDraft = matches(row, config.draft, null);
+            row.dataset.filterFilter = matchesDraft ? '0' : '1';
+            if (matchesDraft) {
+                found += 1;
+            }
+        });
+
+        document.dispatchEvent(new CustomEvent('vuz:filters-applied', {
+            detail: {
+                body: config.body,
+                found: found,
+            }
+        }));
+    }
+
+    function setUrlFromDraft() {
+        const set = {};
+        const remove = [];
+        config.fields.forEach(function(field) {
+            remove.push(field.param);
+            if (config.draft[field.id]) {
+                set[field.param] = config.draft[field.id];
+            }
+        });
+
+        return window.VuzTableState.update({
+            remove: remove,
+            set: set,
+            resetPage: true,
+        });
+    }
+
+    function applyFromUrl() {
+        config.fields.forEach(function(field) {
+            const urlValue = window.VuzTableState.get(field.param);
+            if (urlValue) {
+                config.draft[field.id] = urlValue;
+            }
+        });
+
+        refreshOptions(null);
+        applyFilters();
+        updateUrlFromDraft(false);
+    }
+
+    function updateUrlFromDraft(push) {
+        const url = setUrlFromDraft();
+        if (push) {
+            window.history.pushState({}, '', url);
+        }
+        return url;
+    }
+
+    function init(options) {
+        config = Object.assign({
+            body: '',
+            fields: [],
+            draft: {},
+        }, options || {});
+
+        const body = document.querySelector(config.body);
+        rows = body
+            ? Array.from(body.querySelectorAll('tr')).filter(isDataRow)
+            : [];
+        rows.forEach(function(row, index) {
+            row.dataset.filterFilter = '0';
+            if (row.dataset.filterSearch === undefined) {
+                row.dataset.filterSearch = '0';
+            }
+        });
+
+        config.fields.forEach(function(field) {
+            const select = document.getElementById(field.id);
+            if (!select) {
+                return;
+            }
+
+            select.addEventListener('change', function() {
+                config.draft[field.id] = select.value;
+                refreshOptions(field.id);
+            });
+        });
+
+        applyFromUrl();
+
+        return {
+            apply: function() {
+                window.location.href = updateUrlFromDraft(false);
+            },
+            reset: function() {
+                config.fields.forEach(function(field) {
+                    config.draft[field.id] = '';
+                    const select = document.getElementById(field.id);
+                    if (select && select.options.length) {
+                        select.value = select.options[0].value;
+                    }
+                });
+                window.location.href = updateUrlFromDraft(false);
+            },
+            refreshOptions: refreshOptions,
+        };
+    }
+
+    return {
+        init: init,
+        applyFilters: function() {
+            if (config) {
+                applyFilters();
+            }
+        },
+    };
+})();
+</script>

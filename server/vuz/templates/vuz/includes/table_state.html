@@ -1,0 +1,151 @@
+<script>
+window.VuzTableState = (function() {
+    'use strict';
+
+    function getParams() {
+        return new URLSearchParams(window.location.search);
+    }
+
+    function get(name, defaultValue) {
+        const value = getParams().get(name);
+        return value === null ? (defaultValue || '') : value;
+    }
+
+    function buildUrl(options) {
+        const settings = Object.assign({
+            path: window.location.pathname,
+            set: {},
+            remove: [],
+            resetPage: false,
+            keepSearch: true,
+        }, options || {});
+
+        const params = getParams();
+        settings.remove.forEach(function(name) {
+            params.delete(name);
+        });
+
+        Object.keys(settings.set).forEach(function(name) {
+            const value = settings.set[name];
+            if (value === null || value === undefined || value === '') {
+                params.delete(name);
+            } else {
+                params.set(name, value);
+            }
+        });
+
+        if (settings.resetPage) {
+            params.delete('page');
+        }
+
+        const query = params.toString();
+        return settings.path + (query ? '?' + query : '');
+    }
+
+    function update(options) {
+        const settings = Object.assign({ push: false, reload: false }, options || {});
+        const url = buildUrl(settings);
+        if (settings.reload) {
+            window.location.href = url;
+        } else if (settings.push) {
+            window.history.pushState({}, '', url);
+        } else {
+            window.history.replaceState({}, '', url);
+        }
+        return url;
+    }
+
+    function updatePage(page) {
+        return update({ set: { page: page }, push: true });
+    }
+
+    function updatePageSize(pageSize) {
+        return update({ set: { page_size: pageSize }, resetPage: true });
+    }
+
+    function updateSort(sort, order) {
+        return update({ set: { sort: sort, order: order }, resetPage: true });
+    }
+
+    function updateQuery(query) {
+        return update({ set: { q: query }, resetPage: true });
+    }
+
+    function bindYearLinks() {
+        document.addEventListener('click', function(event) {
+            const link = event.target instanceof Element ? event.target.closest('.year-select') : null;
+            if (!link) {
+                return;
+            }
+
+            event.preventDefault();
+            event.stopImmediatePropagation();
+
+            const selectedYear = link.dataset.year || link.getAttribute('data-year');
+            if (!selectedYear) {
+                return;
+            }
+
+            const path = window.location.pathname.replace(/\/vuz\/\d{4}\//, '/vuz/' + selectedYear + '/');
+            const params = getParams();
+            params.delete('page');
+            const overlay = document.getElementById('globalLoadingOverlay');
+            if (overlay) {
+                overlay.classList.add('is-visible');
+            }
+            window.location.href = path + (params.toString() ? '?' + params.toString() : '');
+        }, true);
+    }
+
+    function preserveFormFields(form, fields) {
+        if (!form) {
+            return;
+        }
+
+        form.addEventListener('submit', function() {
+            const params = getParams();
+            fields.forEach(function(name) {
+                let input = form.querySelector('input[type="hidden"][name="' + name + '"]');
+                if (!input) {
+                    input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = name;
+                    form.appendChild(input);
+                }
+                const value = params.get(name);
+                if (value) {
+                    input.value = value;
+                } else {
+                    input.removeAttribute('value');
+                }
+            });
+        });
+    }
+
+    function updateCurrentYearLabels() {
+        const match = window.location.pathname.match(/\/vuz\/(\d{4})\//);
+        const year = match ? match[1] : '2025';
+        document.querySelectorAll('#currentYear').forEach(function(element) {
+            element.textContent = year;
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        bindYearLinks();
+        updateCurrentYearLabels();
+    });
+
+    return {
+        getParams: getParams,
+        get: get,
+        buildUrl: buildUrl,
+        update: update,
+        updatePage: updatePage,
+        updatePageSize: updatePageSize,
+        updateSort: updateSort,
+        updateQuery: updateQuery,
+        bindYearLinks: bindYearLinks,
+        preserveFormFields: preserveFormFields,
+    };
+})();
+</script>

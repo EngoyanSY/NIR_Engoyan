@@ -1,0 +1,251 @@
+<div class="table-pagination-bar"
+     data-table="{{ table_selector }}"
+     data-body="{{ body_selector }}"
+     data-default-page-size="{{ default_page_size|default:'100' }}">
+    <div class="table-pagination-info">
+        <span data-pagination-info>Найдено: —</span>
+    </div>
+
+    <div class="table-pagination-controls">
+        <label class="table-page-size-label">
+            Строк:
+            <select class="form-select form-select-sm table-page-size" aria-label="Количество строк на странице">
+                <option value="25">25</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+                <option value="250">250</option>
+                <option value="all">Все</option>
+            </select>
+        </label>
+
+        <div class="btn-group table-page-nav" role="group" aria-label="Страницы">
+            <button type="button" class="btn btn-outline-secondary table-page-prev" aria-label="Предыдущая страница">‹</button>
+            <span class="table-page-status" data-page-status>1 / 1</span>
+            <button type="button" class="btn btn-outline-secondary table-page-next" aria-label="Следующая страница">›</button>
+        </div>
+    </div>
+</div>
+
+<style>
+    .table-pagination-bar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 900;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+        min-height: 50px;
+        padding: 7px 14px;
+        background: #fff;
+        border-top: 1px solid #dee2e6;
+        box-shadow: 0 -8px 20px rgba(33, 37, 41, .08);
+        font-size: .86em;
+    }
+
+    .table-pagination-info {
+        color: #495057;
+    }
+
+    .table-pagination-controls {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+
+    .table-page-size-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        color: #495057;
+        white-space: nowrap;
+    }
+
+    .table-page-size {
+        width: 94px;
+    }
+
+    .table-page-nav {
+        align-items: center;
+    }
+
+    .table-page-prev,
+    .table-page-next {
+        line-height: 1;
+    }
+
+    .table-page-status {
+        min-width: 66px;
+        padding: 6px 8px;
+        color: #212529;
+        background: #fff;
+        border: 1px solid #ced4da;
+        text-align: center;
+        white-space: nowrap;
+    }
+
+    .table-page-nav[hidden],
+    .table-pagination-bar[hidden] {
+        display: none !important;
+    }
+
+    body.has-table-pagination .container-fluid {
+        padding-bottom: 62px;
+    }
+
+    body.has-table-pagination .table-container {
+        height: calc(100vh - 120px);
+    }
+
+    @media (max-width: 760px) {
+        .table-pagination-bar {
+            align-items: stretch;
+            flex-direction: column;
+            gap: 6px;
+            padding: 8px 10px;
+        }
+
+        .table-pagination-controls {
+            justify-content: space-between;
+        }
+    }
+</style>
+
+<script>
+(function() {
+    function parseNumber(value) {
+        const normalized = String(value || '').replace(/\u00a0|\s/g, '').replace(',', '.');
+        const number = Number(normalized);
+        return Number.isFinite(number) ? number : null;
+    }
+
+    function initPagination(bar) {
+        if (bar.dataset.paginationReady === 'true') {
+            return;
+        }
+        bar.dataset.paginationReady = 'true';
+        document.body.classList.add('has-table-pagination');
+
+        const table = document.querySelector(bar.dataset.table);
+        const body = document.querySelector(bar.dataset.body);
+        if (!table || !body) {
+            bar.hidden = true;
+            return;
+        }
+
+        const rows = Array.from(body.querySelectorAll('tr')).filter(function(row) {
+            return !row.dataset.emptyRow && !row.dataset.paginationSkip && row.cells && row.cells.length > 0;
+        });
+
+        if (!rows.length) {
+            bar.hidden = true;
+            return;
+        }
+
+        const pageSelect = bar.querySelector('.table-page-size');
+        const info = bar.querySelector('[data-pagination-info]');
+        const status = bar.querySelector('[data-page-status]');
+        const prev = bar.querySelector('.table-page-prev');
+        const next = bar.querySelector('.table-page-next');
+        const nav = bar.querySelector('.table-page-nav');
+
+        const allowedSizes = ['25', '50', '100', '250', 'all'];
+        const urlSize = window.VuzTableState.get('page_size');
+        const size = allowedSizes.includes(urlSize) ? urlSize : bar.dataset.defaultPageSize || '100';
+        pageSelect.value = size;
+
+        let page = Math.max(1, parseInt(window.VuzTableState.get('page', '1'), 10) || 1);
+        let currentPage = 1;
+        let pageCount = 1;
+
+        function pageSize() {
+            return pageSelect.value === 'all' ? Infinity : parseInt(pageSelect.value, 10);
+        }
+
+        function matchingRows() {
+            return rows.filter(function(row) {
+                return row.dataset.filterFilter !== '1' && row.dataset.filterSearch !== '1';
+            });
+        }
+
+        function render() {
+            const matches = matchingRows();
+            const sizeValue = pageSize();
+
+            pageCount = sizeValue === Infinity ? 1 : Math.max(1, Math.ceil(matches.length / sizeValue));
+            page = Math.min(Math.max(1, page), pageCount);
+            currentPage = page;
+
+            rows.forEach(function(row) {
+                row.style.display = 'none';
+            });
+
+            const fromIndex = sizeValue === Infinity ? 0 : (page - 1) * sizeValue;
+            const toIndex = sizeValue === Infinity ? matches.length : fromIndex + sizeValue;
+            matches.slice(fromIndex, toIndex).forEach(function(row) {
+                row.style.display = 'table-row';
+            });
+
+            info.textContent = 'Найдено: ' + matches.length;
+            status.textContent = page + ' / ' + pageCount;
+            nav.hidden = sizeValue === Infinity || pageCount <= 1;
+            prev.disabled = page <= 1;
+            next.disabled = page >= pageCount;
+        }
+
+        pageSelect.addEventListener('change', function() {
+            window.VuzTableState.updatePageSize(pageSelect.value);
+            page = 1;
+            render();
+        });
+
+        prev.addEventListener('click', function() {
+            if (page > 1) {
+                page -= 1;
+                window.VuzTableState.updatePage(page);
+                render();
+            }
+        });
+
+        next.addEventListener('click', function() {
+            if (page < pageCount) {
+                page += 1;
+                window.VuzTableState.updatePage(page);
+                render();
+            }
+        });
+
+        document.addEventListener('vuz:filters-applied', function(event) {
+            if (!event.detail || event.detail.body === body) {
+                page = 1;
+                render();
+            }
+        });
+
+        document.addEventListener('vuz:search-applied', function(event) {
+            if (!event.detail || event.detail.body === body) {
+                page = 1;
+                render();
+            }
+        });
+
+        window.addEventListener('popstate', render);
+        render();
+    }
+
+    function initAll() {
+        document.querySelectorAll('.table-pagination-bar').forEach(initPagination);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initAll);
+    } else {
+        initAll();
+    }
+})();
+</script>

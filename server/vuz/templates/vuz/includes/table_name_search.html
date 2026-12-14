@@ -1,0 +1,271 @@
+{% comment %}
+Поиск по названию в таблице. Подключается в шапке страницы.
+Через name_selector можно указать, по каким ячейкам искать.
+{% endcomment %}
+<style>
+    .header {
+        position: relative;
+    }
+
+    .header-search {
+        position: absolute;
+        top: 10px;
+        left: 70px;
+        width: min(360px, calc(100% - 500px));
+        min-width: 220px;
+        z-index: 1020;
+    }
+
+    .header-search-input {
+        background: #495057;
+        border-color: #6c757d;
+        color: #fff;
+    }
+
+    .header-search-input::placeholder {
+        color: #ced4da;
+    }
+
+    .header-search-input:focus {
+        background: #495057;
+        color: #fff;
+        box-shadow: 0 0 0 0.2rem rgba(108, 117, 125, 0.35);
+    }
+
+    .header-search-dropdown {
+        position: absolute;
+        top: calc(100% + 4px);
+        left: 0;
+        right: auto;
+        width: max(100%, min(560px, calc(100vw - 420px)));
+        max-width: calc(100vw - 80px);
+        max-height: 260px;
+        overflow-y: auto;
+        text-align: left;
+        display: none;
+        background: #fff;
+        color: #212529;
+        border: 1px solid #ced4da;
+        border-radius: 6px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+        z-index: 1040;
+    }
+
+    .header-search-dropdown.is-visible {
+        display: block;
+    }
+
+    .header-search-item {
+        padding: 8px 10px;
+        color: #212529;
+        background: #fff;
+        font-size: 0.88em;
+        font-weight: 400;
+        line-height: 1.3;
+        text-align: left;
+        cursor: pointer;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .header-search-item:hover,
+    .header-search-item.is-active {
+        color: #212529;
+        background: #e9ecef;
+    }
+
+    .header-search-empty {
+        padding: 8px 10px;
+        color: #6c757d;
+        background: #fff;
+        font-size: 0.88em;
+        font-weight: 400;
+    }
+</style>
+
+<div class="header-search" data-name-selector="{{ name_selector|default:'.vuz-name' }}">
+    <input
+        type="text"
+        class="form-control header-search-input"
+        autocomplete="off"
+        placeholder="{{ placeholder|default:'Поиск по названию' }}"
+        aria-label="{{ placeholder|default:'Поиск по названию' }}"
+    >
+    <div class="header-search-dropdown" role="listbox"></div>
+</div>
+
+<script>
+(function() {
+    function initHeaderSearch(search) {
+        const input = search.querySelector('.header-search-input');
+        const dropdown = search.querySelector('.header-search-dropdown');
+        const nameSelector = search.dataset.nameSelector || '.vuz-name';
+        const nameCells = Array.from(document.querySelectorAll(nameSelector));
+
+        if (!input || !dropdown || !nameCells.length) {
+            return;
+        }
+
+        const rows = nameCells.map(function(cell) {
+            return {
+                name: cell.textContent.trim(),
+                row: cell.closest('tr'),
+            };
+        }).filter(function(item) {
+            return item.row;
+        }).sort(function(a, b) {
+            return a.name.localeCompare(b.name, 'ru');
+        });
+
+        let activeIndex = -1;
+
+        function hideDropdown() {
+            dropdown.classList.remove('is-visible');
+            activeIndex = -1;
+        }
+
+        function clearActiveItems() {
+            dropdown.querySelectorAll('.header-search-item').forEach(function(item) {
+                item.classList.remove('is-active');
+            });
+        }
+
+        function filterRows(query) {
+            const value = query.trim().toLowerCase();
+            let found = 0;
+            rows.forEach(function(item) {
+                const matches = !value || item.name.toLowerCase().includes(value);
+                item.row.dataset.filterSearch = matches ? '0' : '1';
+                if (matches) {
+                    found += 1;
+                }
+            });
+            document.dispatchEvent(new CustomEvent('vuz:search-applied', {
+                detail: {
+                    body: rows.length ? rows[0].row.parentNode : null,
+                    found: found,
+                }
+            }));
+        }
+
+        function selectName(name) {
+            const matchedRow = rows.find(function(item) {
+                return item.name === name;
+            });
+
+            if (matchedRow && matchedRow.row.dataset.href) {
+                window.location.href = matchedRow.row.dataset.href;
+                return;
+            }
+
+            input.value = name;
+            filterRows(name);
+            hideDropdown();
+        }
+
+        function renderDropdown(query) {
+            const value = query.trim().toLowerCase();
+            const matches = value
+                ? rows.filter(function(item) {
+                      return item.name.toLowerCase().includes(value);
+                  })
+                : rows;
+
+            dropdown.innerHTML = '';
+
+            if (!matches.length) {
+                const empty = document.createElement('div');
+                empty.className = 'header-search-empty';
+                empty.textContent = 'Ничего не найдено';
+                dropdown.appendChild(empty);
+            } else {
+                matches.slice(0, 50).forEach(function(item) {
+                    const element = document.createElement('div');
+                    element.className = 'header-search-item';
+                    element.setAttribute('role', 'option');
+                    element.textContent = item.name;
+                    element.addEventListener('mousedown', function(event) {
+                        event.preventDefault();
+                        selectName(item.name);
+                    });
+                    dropdown.appendChild(element);
+                });
+            }
+
+            activeIndex = -1;
+            dropdown.classList.add('is-visible');
+        }
+
+        input.addEventListener('input', function() {
+            const query = input.value;
+            filterRows(query);
+            renderDropdown(query);
+            if (window.VuzTableState) {
+                window.VuzTableState.updateQuery(query);
+            }
+        });
+
+        input.addEventListener('focus', function() {
+            renderDropdown(input.value);
+        });
+
+        const initialQuery = window.VuzTableState ? window.VuzTableState.get('q') : '';
+        if (initialQuery) {
+            input.value = initialQuery;
+            filterRows(initialQuery);
+        }
+
+        input.addEventListener('keydown', function(event) {
+            const items = Array.from(dropdown.querySelectorAll('.header-search-item'));
+
+            if (event.key === 'Escape') {
+                hideDropdown();
+                input.blur();
+                return;
+            }
+
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                if (activeIndex >= 0 && items[activeIndex]) {
+                    selectName(items[activeIndex].textContent);
+                } else {
+                    filterRows(input.value);
+                    hideDropdown();
+                }
+                return;
+            }
+
+            if (!items.length || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) {
+                return;
+            }
+
+            event.preventDefault();
+            if (event.key === 'ArrowDown') {
+                activeIndex = activeIndex + 1 >= items.length ? 0 : activeIndex + 1;
+            } else {
+                activeIndex = activeIndex - 1 < 0 ? items.length - 1 : activeIndex - 1;
+            }
+            clearActiveItems();
+            items[activeIndex].classList.add('is-active');
+            items[activeIndex].scrollIntoView({ block: 'nearest' });
+        });
+
+        document.addEventListener('click', function(event) {
+            if (!input.contains(event.target) && !dropdown.contains(event.target)) {
+                hideDropdown();
+            }
+        });
+    }
+
+    function initAllHeaderSearches() {
+        document.querySelectorAll('.header-search').forEach(initHeaderSearch);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initAllHeaderSearches);
+    } else {
+        initAllHeaderSearches();
+    }
+})();
+</script>

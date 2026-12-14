@@ -1,0 +1,112 @@
+<script>
+window.VuzTableSorting = (function() {
+    'use strict';
+
+    function parseValue(value) {
+        const normalized = String(value || '').replace(/\u00a0/g, '').replace(/\s/g, '').replace(',', '.');
+        return Number.isFinite(Number(normalized)) && normalized !== '' ? Number(normalized) : null;
+    }
+
+    function compareRows(rowA, rowB, index, ascending) {
+        const textA = rowA.cells[index] ? rowA.cells[index].textContent.trim() : '';
+        const textB = rowB.cells[index] ? rowB.cells[index].textContent.trim() : '';
+        const numberA = parseValue(textA);
+        const numberB = parseValue(textB);
+
+        let result;
+        if (numberA !== null && numberB !== null) {
+            result = numberA - numberB;
+        } else if (textA === '' && textB !== '') {
+            result = 1;
+        } else if (textA !== '' && textB === '') {
+            result = -1;
+        } else {
+            result = textA.localeCompare(textB, 'ru');
+        }
+
+        return ascending ? result : -result;
+    }
+
+    function sortTable(table, columnIndex, ascending) {
+        const body = table.querySelector('tbody');
+        if (!body || !table.rows[columnIndex]) {
+            return;
+        }
+
+        const rows = Array.from(body.querySelectorAll('tr')).filter(function(row) {
+            return !row.dataset.emptyRow;
+        });
+        rows.sort(function(rowA, rowB) {
+            return compareRows(rowA, rowB, columnIndex, ascending);
+        });
+
+        body.innerHTML = '';
+        rows.forEach(function(row, position) {
+            body.appendChild(row);
+            if (table.dataset.numbered === 'true' && row.cells.length && /^\d+$/.test(row.cells[0].textContent.trim())) {
+                row.cells[0].textContent = position + 1;
+            }
+        });
+
+        table.querySelectorAll('th[data-client-sort]').forEach(function(header) {
+            header.classList.remove('client-sorted-asc', 'client-sorted-desc');
+            const sortIndex = header.dataset.clientSort;
+            if (Number(sortIndex) === columnIndex) {
+                header.classList.add(ascending ? 'client-sorted-asc' : 'client-sorted-desc');
+            }
+        });
+
+        document.dispatchEvent(new CustomEvent('vuz:table-sorted', {
+            detail: { table: table }
+        }));
+    }
+
+    function init(table) {
+        if (table.dataset.clientSortingReady === 'true') {
+            return;
+        }
+        table.dataset.clientSortingReady = 'true';
+
+        table.querySelectorAll('th[data-client-sort]').forEach(function(header) {
+            header.addEventListener('click', function() {
+                const columnIndex = Number(header.dataset.clientSort);
+                const sameColumn = table.dataset.sortedColumn === String(columnIndex);
+                const ascending = sameColumn ? table.dataset.sortedOrder !== 'asc' : header.dataset.sortOrder !== 'desc';
+                table.dataset.sortedColumn = String(columnIndex);
+                table.dataset.sortedOrder = ascending ? 'asc' : 'desc';
+                sortTable(table, columnIndex, ascending);
+                window.VuzTableState.updateSort(columnIndex, ascending ? 'asc' : 'desc');
+            });
+        });
+
+        const sort = window.VuzTableState.get('sort');
+        if (sort) {
+            const columnIndex = Number(sort);
+            const header = table.querySelector('th[data-client-sort="' + columnIndex + '"]');
+            if (header) {
+                const ascending = window.VuzTableState.get('order') === 'asc';
+                table.dataset.sortedColumn = String(columnIndex);
+                table.dataset.sortedOrder = ascending ? 'asc' : 'desc';
+                sortTable(table, columnIndex, ascending);
+            }
+        }
+    }
+
+    function initAll() {
+        document.querySelectorAll('table[data-client-sorting]').forEach(init);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initAll);
+    } else {
+        initAll();
+    }
+
+    return { init: init, sortTable: sortTable };
+})();
+</script>
+
+<style>
+    th.client-sorted-asc::after { content: ' ↑'; }
+    th.client-sorted-desc::after { content: ' ↓'; }
+</style>

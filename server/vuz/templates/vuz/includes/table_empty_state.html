@@ -1,0 +1,67 @@
+<div class="table-empty-state">
+    <div class="table-empty-icon" aria-hidden="true"></div>
+    <div class="table-empty-title">{{ title|default:'Нет данных' }}</div>
+    <div class="table-empty-description">{{ description|default:'Не найдено записей по выбранным условиям.' }}</div>
+</div>
+
+<style>
+    .table-empty-state {
+        display: flex;
+        min-height: 280px;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        padding: 32px 20px;
+        margin: 8px 10px 14px;
+        color: #495057;
+        text-align: center;
+        background: #fff;
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(33, 37, 41, .05);
+    }
+
+    .table-empty-icon {
+        width: 46px;
+        height: 46px;
+        margin-bottom: 16px;
+        border: 2px dashed #adb5bd;
+        border-radius: 50%;
+        position: relative;
+    }
+
+    .table-empty-icon::before,
+    .table-empty-icon::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        background: #adb5bd;
+        border-radius: 2px;
+        transform: translateX(-50%);
+    }
+
+    .table-empty-icon::before {
+        top: 12px;
+        width: 3px;
+        height: 12px;
+    }
+
+    .table-empty-icon::after {
+        bottom: 12px;
+        width: 3px;
+        height: 3px;
+    }
+
+    .table-empty-title {
+        color: #212529;
+        font-size: 1.15em;
+        font-weight: 600;
+    }
+
+    .table-empty-description {
+        max-width: 520px;
+        margin-top: 6px;
+        font-size: .9em;
+        line-height: 1.4;
+    }
+</style>

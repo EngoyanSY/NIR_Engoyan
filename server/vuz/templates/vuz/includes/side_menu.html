@@ -1,0 +1,206 @@
+<button class="side-menu-toggle" type="button" data-bs-toggle="offcanvas" data-bs-target="#globalSideMenu" aria-controls="globalSideMenu" aria-label="Открыть меню">
+    <span class="side-menu-icon" aria-hidden="true"></span>
+</button>
+
+<div class="offcanvas offcanvas-start side-menu" tabindex="-1" id="globalSideMenu" aria-labelledby="globalSideMenuLabel">
+    <div class="offcanvas-header">
+        <div>
+            <div class="side-menu-title" id="globalSideMenuLabel">Навигация</div>
+            <div class="side-menu-subtitle">Разделы приложения</div>
+        </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Закрыть"></button>
+    </div>
+    <div class="offcanvas-body">
+        <nav class="nav flex-column gap-1">
+            <a class="side-menu-link {% if request.resolver_match.url_name == 'vuz_view' %}active{% endif %}" href="/vuz/">Главная</a>
+            <a class="side-menu-link year-path {% if request.resolver_match.url_name == 'analitic_districts_view' %}active{% endif %}"
+               href="/vuz/2025/analitic/district/"
+               data-path-template="/vuz/{year}/analitic/district/">Аналитика по округам</a>
+            <a class="side-menu-link year-path {% if request.resolver_match.url_name == 'prog_stat_view' %}active{% endif %}"
+               href="/vuz/2025/analitic/prog/"
+               data-path-template="/vuz/{year}/analitic/prog/">Аналитика по программе</a>
+            <a class="side-menu-link {% if request.resolver_match.url_name == 'analitic_price_view' %}active{% endif %}"
+               href="/vuz/analitic/price/">Аналитика по росту цен</a>
+            <a class="side-menu-link year-path {% if request.resolver_match.url_name == 'income_report_view' %}active{% endif %}"
+               href="/vuz/2025/analitic/income/"
+               data-path-template="/vuz/{year}/analitic/income/">Доход от платной деятельности</a>
+            <a class="side-menu-link year-path {% if request.resolver_match.url_name == 'cost_analysis_view' %}active{% endif %}"
+               href="/vuz/2025/analitic/cost/"
+               data-path-template="/vuz/{year}/analitic/cost/">Анализ по стоимости обучения</a>
+        </nav>
+    </div>
+</div>
+
+<style>
+    .side-menu-toggle {
+        position: fixed;
+        top: 10px;
+        left: 10px;
+        z-index: 1010;
+        width: 40px;
+        height: 40px;
+        border: 1px solid #6c757d;
+        border-radius: 8px;
+        background: #212529;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+    }
+
+    .side-menu-toggle:focus-visible {
+        box-shadow: 0 0 0 .2rem rgba(108,117,125,.45);
+    }
+
+    .side-menu-icon,
+    .side-menu-icon::before,
+    .side-menu-icon::after {
+        display: block;
+        width: 18px;
+        height: 2px;
+        background: #fff;
+        border-radius: 2px;
+        transition: transform .15s ease, opacity .15s ease;
+    }
+
+    .side-menu-icon {
+        position: relative;
+    }
+
+    .side-menu-icon::before,
+    .side-menu-icon::after {
+        content: "";
+        position: absolute;
+        left: 0;
+    }
+
+    .side-menu-icon::before { top: -6px; }
+    .side-menu-icon::after { top: 6px; }
+
+    .side-menu {
+        z-index: 1060;
+        top: 60px;
+        height: calc(100vh - 60px);
+        width: 295px;
+        background: #212529;
+        color: #fff;
+        border-right: 1px solid #495057;
+        box-shadow: 18px 0 50px rgba(0, 0, 0, .35);
+    }
+
+    .side-menu .offcanvas-header {
+        border-bottom: 1px solid #495057;
+        padding: 18px 20px;
+    }
+
+    .side-menu-title {
+        font-size: 1.2em;
+        font-weight: 700;
+        color: #fff;
+    }
+
+    .side-menu-subtitle {
+        margin-top: 2px;
+        color: #adb5bd;
+        font-size: .82em;
+    }
+
+    .side-menu-link {
+        display: flex;
+        align-items: center;
+        min-height: 42px;
+        padding: 9px 12px;
+        border-radius: 8px;
+        color: #e9ecef;
+        text-decoration: none;
+        font-size: .92em;
+        line-height: 1.25;
+    }
+
+    .side-menu-link:hover,
+    .side-menu-link:focus {
+        color: #fff;
+        background: #495057;
+    }
+
+    .side-menu-link.active {
+        color: #fff;
+        background: #6c757d;
+        font-weight: 600;
+    }
+
+    .page-filter-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 98px;
+        height: 40px;
+        padding: 0 16px;
+        border-radius: 8px;
+        border: 1px solid #6c757d;
+        background: #6c757d;
+        border-color: #adb5bd;
+        color: #fff;
+        font-size: .92em;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, .18);
+    }
+
+    .page-filter-button:hover,
+    .page-filter-button:focus {
+        color: #fff;
+        background: #5c636a;
+        border-color: #ced4da;
+    }
+
+    .page-year-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 40px;
+        padding: 0 16px;
+        border-radius: 8px;
+        border: 1px solid #adb5bd;
+        background: #6c757d;
+        color: #fff;
+        font-size: .92em;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, .18);
+    }
+
+    .page-year-button:hover,
+    .page-year-button:focus {
+        color: #fff;
+        background: #5c636a;
+        border-color: #ced4da;
+    }
+
+    .page-actions-fixed {
+        position: fixed;
+        top: 10px;
+        right: 10px;
+        z-index: 1000;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+</style>
+
+<script>
+(function() {
+    function updateYearPaths() {
+        const match = window.location.pathname.match(/\/vuz\/(\d{4})\//);
+        const year = match ? match[1] : '2025';
+        document.querySelectorAll('.side-menu-link.year-path').forEach(function(link) {
+            const template = link.dataset.pathTemplate;
+            if (template) {
+                link.href = template.replace('{year}', year);
+            }
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', updateYearPaths);
+    } else {
+        updateYearPaths();
+    }
+})();
+</script>
